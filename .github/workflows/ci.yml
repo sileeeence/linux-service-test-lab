@@ -143,3 +143,65 @@ jobs:
           tags: |
             ghcr.io/sileeeence/linux-service-test-lab:latest
             ghcr.io/sileeeence/linux-service-test-lab:${{ github.sha }}
+  deploy:
+    runs-on: [self-hosted, Linux, X64]
+    needs: publish-image
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Log in to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | \
+          docker login ghcr.io \
+            -u "${{ github.actor }}" \
+            --password-stdin
+
+      - name: Pull latest image
+        run: |
+          docker pull ghcr.io/sileeeence/linux-service-test-lab:latest
+
+      - name: Remove old container
+        run: |
+          docker rm -f linux-service 2>/dev/null || true
+
+      - name: Start new container
+        run: |
+          docker run -d \
+            --name linux-service \
+            --restart unless-stopped \
+            -p 8000:8000 \
+            ghcr.io/sileeeence/linux-service-test-lab:latest
+
+      - name: Deployment health check
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              echo "Deployment healthy"
+              exit 0
+            fi
+
+            echo "Waiting for deployment..."
+            sleep 2
+          done
+
+          echo "Deployment health check failed"
+          docker logs linux-service
+          exit 1
+
+      - name: Run post-deployment API tests
+        run: |
+          chmod +x scripts/test_api.sh
+          ./scripts/test_api.sh
+
+      - name: Show deployment logs on failure
+        if: failure()
+        run: |
+          docker logs linux-service || true
