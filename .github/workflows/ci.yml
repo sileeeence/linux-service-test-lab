@@ -1,0 +1,64 @@
+name: Linux Service CI
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Show environment
+        run: |
+          uname -a
+          python3 --version
+          bash --version
+          curl --version
+
+      - name: Check Python syntax
+        run: |
+          python3 -m py_compile app/server.py
+
+      - name: Check Shell syntax
+        run: |
+          bash -n scripts/start.sh
+          bash -n scripts/status.sh
+          bash -n scripts/stop.sh
+          bash -n scripts/test_api.sh
+
+      - name: Add execute permission
+        run: |
+          chmod +x scripts/*.sh
+
+      - name: Start service
+        run: |
+          ./scripts/start.sh
+
+      - name: Check service status
+        run: |
+          ./scripts/status.sh
+
+      - name: Run API tests
+        run: |
+          ./scripts/test_api.sh
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-report
+          path: reports/
+
+      - name: Stop service
+        if: always()
+        run: |
+          ./scripts/stop.sh
