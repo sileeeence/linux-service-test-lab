@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Runtime
+run/*.pid
+
+# Logs
+logs/*.log
+logs/*.out
+
+# Test reports
+reports/*.txt
+
+# Temporary files
+*.tmp
+*.swp
+*~
+
+# Virtual environment
+.venv/
+venv/
+
+# Backup
+backup/*
+!backup/.gitkeep
+
