@@ -77,7 +77,7 @@ run_test() {
 run_test \
 "健康检查接口" \
 "/health" \
-"201" \
+"200" \
 '"status": "ok"'
 
 
